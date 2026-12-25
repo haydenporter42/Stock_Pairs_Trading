@@ -1,0 +1,5 @@
+# statsmodels provides the proper Engle-Granger cointegration test
+# (statsmodels.tsa.stattools.coint) with MacKinnon-adjusted p-values
+# and critical values; the hand-rolled ADF approximation was replaced
+# by this library.
+statsmodels>=0.14
