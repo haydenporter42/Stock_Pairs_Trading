@@ -21,3 +21,8 @@ venv/
 # Distribution / packaging
 build/
 *.egg-info/
+
+# Local database / runtime data
+*.db
+*.sqlite
+*.sqlite3

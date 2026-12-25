@@ -28,6 +28,17 @@ The **Stock Pairs Trading** project implements a systematic pairs‑trading pipe
 - Deprecation warning for `datetime.datetime.utcnow()` in `stock_pairs_trading/data/storage.py`.
 These are informational and do not affect current functionality.
 
+## M1 Compatibility Fix (2026-12-25)
+- **Root cause**: `YahooDownloader._fetch` used `pd.Series([pd.NA] * n, dtype=float)` for fallback columns, which is incompatible with pandas 2.x (`float()` cannot be applied to `pd.NA`). Additionally, `raw.stack(level=0)` stacked the Price level instead of the Ticker level, producing incorrect output with real yfinance `(Price, Ticker)` MultiIndex columns.
+- **Fix applied**:
+  1. Changed fallback column creation to `pd.Series(np.nan, index=df.index, dtype=dtype)` (standard float NaN representation).
+  2. Added logic to detect yfinance's actual column ordering `(Price, Ticker)` and stack the correct level (`level=1` for Ticker).
+- **Verification**:
+  - All 239 tests pass (0 failures).
+  - Real Yahoo Finance download of 30 tickers succeeded: 22,530 rows stored, 0 rows removed by validator, 0 NULL adj_close values, date range 2023-12-26 to 2026-12-22.
+  - Database schema verified: `prices` table with composite key `(ticker, date)`, all required columns present.
+- **Files changed**: `stock_pairs_trading/data/yahoo.py`, `tests/test_yahoo_nan_fix.py` (new regression test).
+
 ## Roadmap (M5‑M7)
 - **M5 – Backtesting**: Simulate strategy performance over historical data.
 - **M6 – Monitoring / Paper Trading**: Real‑time execution, risk controls, logging.

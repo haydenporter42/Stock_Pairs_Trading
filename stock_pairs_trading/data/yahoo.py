@@ -33,6 +33,7 @@ from __future__ import annotations
 
 from typing import List
 
+import numpy as np
 import pandas as pd
 import yfinance as yf
 
@@ -86,10 +87,18 @@ class YahooDownloader(DataProvider):
         # Normalise the DataFrame structure.
         # If columns are a MultiIndex we have multiple tickers, otherwise a single ticker.
         if isinstance(raw.columns, pd.MultiIndex):
-            # Multi‑ticker: stack the ticker level to obtain a flat table.
-            # Resulting index will be (date, ticker).
+            # Determine which level holds the ticker symbols.
+            # Real yfinance returns (Price, Ticker); some older code/tests use (Ticker, Price).
+            known_prices = {"Open", "High", "Low", "Close", "Adj Close", "Volume", "Dividends", "Stock Splits"}
+            first_level_values = set(raw.columns.get_level_values(0))
+            if first_level_values & known_prices:
+                # Columns are (Price, Ticker) – unstack the Ticker level (level=1).
+                ticker_level = 1
+            else:
+                # Columns are (Ticker, Price) – unstack the Ticker level (level=0).
+                ticker_level = 0
             df = (
-                raw.stack(level=0)
+                raw.stack(level=ticker_level, future_stack=True)
                 .rename_axis(["date", "ticker"])
                 .reset_index()
             )
@@ -113,7 +122,7 @@ class YahooDownloader(DataProvider):
         def _col(series_name: str, dtype: type = float):
             if series_name in df.columns:
                 return df[series_name]
-            return pd.Series([pd.NA] * len(df), dtype=dtype)
+            return pd.Series(np.nan, index=df.index, dtype=dtype)
 
         raw_close = _col(close_col)
         adj_close = _col(adj_close_col)
